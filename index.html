@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一面后的结构化梳理</title>
+<style>
+  :root {
+    --bg-page: #f5f4f1;
+    --bg-sidebar: #ffffff;
+    --bg-card: rgba(255,255,255,0.72);
+    --bg-tag: #f7f7f5;
+    --bg-hover: #f1f2f4;
+    --bg-active: rgba(8, 145, 178, 0.08);
+    --border-subtle: rgba(11, 41, 74, 0.08);
+    --border-active: rgba(8, 145, 178, 0.24);
+    --text-primary: #171717;
+    --text-secondary: #6b7280;
+    --text-tertiary: #a3a3a3;
+    --accent-brand: #0891b2;
+    --accent-light: #22d3ee;
+    --accent-warm: #b45309;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-xl: 30px;
+    --transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --sidebar-width: 240px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg-page); color: var(--text-primary);
+    line-height: 1.75; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+
+  .intro-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg-page);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  .intro-overlay.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .intro-logo-wrap {
+    width: 280px; height: 200px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .intro-logo-wrap svg { width: 100%; height: 100%; overflow: visible; }
+  .intro-path {
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 300; stroke-dashoffset: 300;
+    animation: draw-path 0.9s ease forwards;
+  }
+  .intro-path.d { stroke: var(--text-primary); stroke-width: 10; animation-delay: 0.3s; }
+  .intro-path.a { stroke: var(--text-primary); stroke-width: 10; animation-delay: 0.8s; }
+  .intro-path.arc { stroke: var(--accent-brand); stroke-width: 8; animation-delay: 1.4s; }
+  @keyframes draw-path { to { stroke-dashoffset: 0; } }
+  .intro-arc-glow {
+    fill: none; stroke: var(--accent-brand); stroke-width: 8; stroke-linecap: round;
+    opacity: 0; filter: drop-shadow(0 0 0px rgba(34,211,238,0));
+    animation: glow-in 0.6s ease forwards;
+    animation-delay: 2.1s;
+  }
+  @keyframes glow-in {
+    to { opacity: 1; filter: drop-shadow(0 0 8px rgba(34,211,238,0.5)) drop-shadow(0 0 16px rgba(8,145,178,0.2)); }
+  }
+  .intro-text {
+    text-align: center; margin-top: 24px;
+    opacity: 0; transform: translateY(12px);
+    animation: text-up 0.7s ease forwards;
+    animation-delay: 2.4s;
+  }
+  .intro-text h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: 2px;
+    color: var(--text-primary); margin-bottom: 6px;
+  }
+  .intro-text p {
+    font-size: 12px; letter-spacing: 3px; color: var(--text-secondary); font-weight: 500;
+  }
+  @keyframes text-up { to { opacity: 1; transform: translateY(0); } }
+  .intro-logo-wrap,
+  .intro-text { transition: opacity 0.5s ease, transform 0.5s ease; }
+  .intro-overlay.exiting .intro-logo-wrap { opacity: 0; transform: scale(0.92); }
+  .intro-overlay.exiting .intro-text { opacity: 0; transform: translateY(-8px); }
+
+  .app {
+    opacity: 0; transition: opacity 0.7s ease;
+    display: flex; min-height: 100vh;
+  }
+  .app.visible { opacity: 1; }
+
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-width); z-index: 100;
+    background: rgba(255,255,255,0.86);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 32px 0 24px;
+  }
+  .sidebar-logo {
+    width: 140px; height: 110px; margin-bottom: 40px;
+    perspective: 600px;
+  }
+  .logo-3d-inner {
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    animation: logo-float 14s ease-in-out infinite;
+    display: flex; align-items: center; justify-content: center;
+  }
+  @keyframes logo-float {
+    0%, 100% { transform: rotateY(-8deg) rotateX(4deg); }
+    50% { transform: rotateY(8deg) rotateX(-2deg); }
+  }
+  .sidebar-logo svg { width: 100%; height: 100%; overflow: visible; }
+  .sidebar-logo .logo-arc {
+    filter: drop-shadow(0 0 5px rgba(34,211,238,0.35)) drop-shadow(0 0 10px rgba(8,145,178,0.15));
+  }
+
+  .sidebar-nav {
+    width: 100%; padding: 0 20px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 500; color: var(--text-secondary);
+    text-decoration: none; cursor: pointer;
+    transition: all var(--transition); border: 1px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active {
+    background: var(--bg-active); color: var(--accent-brand); font-weight: 600;
+    border-color: rgba(8,145,178,0.15);
+  }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 20px; border-radius: 0 3px 3px 0;
+    background: var(--accent-brand);
+  }
+  .nav-icon {
+    width: 20px; height: 20px; flex-shrink: 0;
+    stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .main {
+    margin-left: var(--sidebar-width);
+    flex: 1; min-width: 0;
+    padding: 48px 40px 60px;
+    max-width: calc(var(--sidebar-width) + 980px);
+  }
+
+  .hero {
+    position: relative; overflow: hidden; isolation: isolate;
+    padding: 54px 0 74px; margin-bottom: 18px;
+    border-bottom: 1px solid rgba(8,145,178,0.06);
+    min-height: 410px; display: flex; align-items: flex-start;
+  }
+  #hero-canvas {
+    position: absolute; inset: 0; z-index: 0; opacity: 0.18; pointer-events: none;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 32px; top: 10px;
+    width: 460px; height: 460px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(8,145,178,0.09) 0%, rgba(8,145,178,0.045) 18%, rgba(8,145,178,0.018) 42%, rgba(8,145,178,0.00) 70%);
+    z-index: 0;
+    filter: blur(2px);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 78% 36%, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0) 30%),
+      linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .hero-inner {
+    position: relative; z-index: 1;
+    width: min(920px, calc(100% - 48px));
+    margin: 0 auto;
+    padding-top: 22px;
+  }
+  .hero-head {
+    position: relative;
+    min-height: 258px;
+    padding: 60px 0 0 108px;
+  }
+  .hero-corner {
+    position: absolute;
+    left: 6px; top: 6px;
+    width: 118px; height: 110px;
+    z-index: 1;
+  }
+  .hero-corner svg {
+    width: 100%; height: 100%; display: block;
+  }
+  .hero-title-row {
+    display: flex; align-items: center; gap: 22px;
+  }
+  .hero-title {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    color: var(--accent-brand);
+    font-weight: 720;
+    font-size: clamp(36px, 4.6vw, 60px);
+    line-height: 1.14;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    white-space: nowrap;
+  }
+  .hero-accent-line {
+    flex: 1 1 auto;
+    min-width: 160px;
+    height: 1px;
+    position: relative;
+    transform: translateY(4px);
+    background: linear-gradient(90deg, rgba(8,145,178,0.16) 0%, rgba(8,145,178,0.11) 48%, rgba(8,145,178,0.06) 100%);
+  }
+  .hero-accent-line::after {
+    content: "";
+    position: absolute; right: -2px; top: -2px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,0.82);
+    border: 1px solid rgba(8,145,178,0.24);
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.34);
+  }
+  .hero-mini-mark {
+    display: flex; gap: 7px;
+    margin: 18px 0 18px 10px;
+  }
+  .hero-mini-mark span {
+    display: block; width: 14px; height: 2px;
+    transform: rotate(-32deg);
+    background: rgba(8,145,178,0.38);
+    border-radius: 999px;
+  }
+  .hero-copy-wrap {
+    max-width: 720px;
+    padding: 16px 22px 18px;
+    background: rgba(255,255,255,0.34);
+    border: 1px solid rgba(8,145,178,0.10);
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(24,39,75,0.035);
+    backdrop-filter: blur(14px);
+  }
+  .hero-copy-text {
+    font-size: 14px;
+    line-height: 1.85;
+    color: rgba(33,39,49,0.82);
+    letter-spacing: 0.01em;
+  }
+  .hero-copy-text + .hero-copy-text {
+    margin-top: 8px;
+  }
+
+  section { padding: 48px 0; }
+  section + section { border-top: 1px solid var(--border-subtle); }
+  .section-header { margin-bottom: 28px; }
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; color: var(--accent-brand);
+    letter-spacing: 1.5px; margin-bottom: 10px;
+  }
+  .section-tag .line { display: inline-block; width: 18px; height: 2px; background: var(--accent-brand); border-radius: 1px; }
+  .section-title { font-size: clamp(20px, 3vw, 26px); font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
+  .section-desc {
+    font-size: 14px; color: var(--text-secondary); max-width: none; line-height: 1.7; white-space: nowrap;
+  }
+
+  .chain-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+  }
+  .chain-tab {
+    font-size: 13px; padding: 9px 16px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.82); border: 1px solid var(--border-subtle);
+    color: var(--text-secondary); cursor: pointer; transition: all var(--transition);
+    font-weight: 500; display: flex; align-items: center; gap: 8px;
+  }
+  .chain-tab:hover { border-color: var(--border-active); color: var(--text-primary); }
+  .chain-tab.active {
+    background: var(--bg-active); border-color: rgba(8,145,178,0.22);
+    color: var(--accent-brand); font-weight: 600;
+  }
+  .chain-tab .tab-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--bg-tag); border: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .chain-tab.active .tab-num { background: var(--accent-brand); border-color: var(--accent-brand); color: #fff; }
+
+  .chain-panel {
+    background: rgba(255,255,255,0.82); border: 1px solid var(--border-subtle);
+    backdrop-filter: blur(8px);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    display: none;
+  }
+  .chain-panel.active { display: block; animation: fade-in 0.35s ease; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .chain-panel-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  }
+  .chain-panel-header h3 { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .chain-panel-header .badge {
+    font-size: 11px; padding: 2px 10px; border-radius: 100px;
+    background: var(--bg-active); color: var(--accent-brand); font-weight: 600;
+    border: 1px solid rgba(8,145,178,0.18);
+  }
+  .chain-panel > p { font-size: 13px; color: var(--text-secondary); line-height: 1.8; margin-bottom: 16px; }
+
+  .tech-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .tech-item {
+    font-size: 12px; padding: 5px 12px; background: var(--bg-tag);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+    color: var(--text-secondary); transition: all var(--transition);
+  }
+  .tech-item:hover { border-color: var(--border-active); color: var(--text-primary); background: var(--bg-hover); }
+
+  .sub-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 6px;
+  }
+  .sub-card {
+    background: var(--bg-tag); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md); padding: 14px;
+  }
+  .sub-card h4 { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .sub-card h4 .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-brand); }
+  .sub-card ul { list-style: none; font-size: 12px; color: var(--text-secondary); line-height: 1.9; }
+  .sub-card ul li { position: relative; padding-left: 12px; }
+  .sub-card ul li::before { content: ""; position: absolute; left: 0; top: 9px; width: 4px; height: 1px; background: var(--text-tertiary); }
+
+  .relation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .relation-card {
+    background: var(--bg-tag); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md); padding: 14px;
+  }
+  .relation-card h5 { font-size: 11px; font-weight: 700; color: var(--text-tertiary); margin-bottom: 8px; letter-spacing: 0.5px; }
+  .relation-card ul { list-style: none; font-size: 12px; color: var(--text-secondary); line-height: 1.9; }
+
+  .bug-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .bug-tab {
+    font-size: 13px; padding: 8px 14px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.82); border: 1px solid var(--border-subtle);
+    color: var(--text-secondary); cursor: pointer; transition: all var(--transition);
+    font-weight: 500; white-space: nowrap;
+  }
+  .bug-tab:hover { border-color: var(--border-active); color: var(--text-primary); }
+  .bug-tab.active { background: var(--bg-active); border-color: rgba(8,145,178,0.2); color: var(--accent-brand); font-weight: 600; }
+
+  .bug-content {
+    background: rgba(255,255,255,0.82); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    backdrop-filter: blur(8px);
+  }
+  .bug-group { display: none; }
+  .bug-group.active { display: block; animation: fade-in 0.35s ease; }
+  .bug-group-title {
+    font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--text-primary);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .bug-group-title .num {
+    font-size: 12px; width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-sm); background: var(--bg-active);
+    color: var(--accent-brand); font-weight: 700; border: 1px solid rgba(8,145,178,0.18);
+  }
+  .bug-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .bug-field {
+    background: var(--bg-tag); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md); padding: 16px; transition: all var(--transition);
+  }
+  .bug-field:hover { border-color: var(--border-active); transform: translateY(-1px); }
+  .bug-field-label {
+    font-size: 11px; font-weight: 700; color: var(--accent-warm);
+    letter-spacing: 1px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bug-field-label svg { width: 14px; height: 14px; opacity: 0.6; }
+  .bug-field ul { list-style: none; font-size: 12px; color: var(--text-secondary); line-height: 1.9; }
+  .bug-field ul li { position: relative; padding-left: 14px; }
+  .bug-field ul li::before { content: ""; position: absolute; left: 0; top: 10px; width: 5px; height: 1.5px; background: var(--text-tertiary); border-radius: 1px; }
+
+  .output-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .output-card {
+    background: rgba(255,255,255,0.82); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg); padding: 24px;
+    transition: all var(--transition); display: flex; flex-direction: column; gap: 14px;
+    backdrop-filter: blur(8px);
+  }
+  .output-card:hover { border-color: var(--border-active); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.04); }
+  .output-card-header { display: flex; align-items: center; gap: 12px; }
+  .output-icon {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    background: var(--bg-active); border: 1px solid rgba(8,145,178,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--accent-brand); flex-shrink: 0;
+  }
+  .output-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+
+  .output-section { display: flex; flex-direction: column; gap: 6px; }
+  .output-section h5 {
+    font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;
+  }
+  .output-section ul {
+    list-style: none; font-size: 12px; color: var(--text-secondary);
+    line-height: 2; padding-left: 0;
+  }
+  .output-section ul li { position: relative; padding-left: 14px; }
+  .output-section ul li::before { content: ""; position: absolute; left: 0; top: 11px; width: 5px; height: 1.5px; background: var(--text-tertiary); border-radius: 1px; }
+
+  .output-desc {
+    font-size: 12px; color: var(--text-secondary); line-height: 1.8;
+    padding-top: 10px; border-top: 1px solid var(--border-subtle);
+  }
+
+  footer { padding: 20px 0 0; text-align: left; border-top: none; }
+  footer p { font-size: 12px; color: var(--text-tertiary); }
+
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 80px 20px 48px; max-width: 100%; }
+    .output-grid { grid-template-columns: 1fr; }
+    .relation-grid { grid-template-columns: 1fr; }
+    .bug-fields { grid-template-columns: 1fr; }
+    .hero { padding: 18px 0 44px; min-height: auto; }
+    .hero::before { right: -72px; top: 10px; width: 260px; height: 260px; }
+    .hero-inner { width: 100%; padding-top: 8px; }
+    .hero-head {
+      min-height: 0;
+      padding: 44px 0 0;
+    }
+    .hero-corner {
+      left: 0; top: 0;
+      width: 86px; height: 80px;
+    }
+    .hero-title-row {
+      display: block;
+      padding-left: 42px;
+    }
+    .hero-title {
+      font-size: clamp(30px, 7.4vw, 42px);
+      white-space: normal;
+    }
+    .hero-copy-wrap {
+      margin-left: 22px;
+      padding: 15px 16px 16px;
+      border-radius: 18px;
+    }
+    .hero-accent-line {
+      width: min(64vw, 240px);
+      min-width: 0;
+      margin-top: 16px;
+    }
+    .hero-mini-mark { margin: 16px 0 16px 54px; }
+    .hero-copy-text { font-size: 13px; line-height: 1.8; }
+    .section-desc { white-space: normal; }
+    .mobile-nav { display: flex !important; }
+  }
+
+  @media (min-width: 901px) {
+    .mobile-nav { display: none !important; }
+  }
+
+  .mobile-nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle); z-index: 90;
+    display: flex; align-items: center; justify-content: center; gap: 24px;
+    padding: 0 16px;
+  }
+  .mobile-nav a {
+    font-size: 13px; color: var(--text-secondary); text-decoration: none; font-weight: 500;
+  }
+  .mobile-nav a.active { color: var(--accent-brand); font-weight: 600; }
+</style>
+<base target="_blank">
+</head>
+
+<body>
+<div class="intro-overlay" id="intro">
+  <div class="intro-logo-wrap">
+    <svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg">
+      <path class="intro-path d" d="M 48 32 L 48 128 Q 102 128 102 80 Q 102 32 48 32" />
+      <path class="intro-path a" d="M 126 80 Q 126 58 146 58 Q 166 58 166 80 Q 166 102 146 102 Q 126 102 126 80 M 166 80 L 166 118" />
+      <path class="intro-path arc" d="M 60 122 Q 120 36 186 76" />
+      <path class="intro-arc-glow" d="M 60 122 Q 120 36 186 76" />
+    </svg>
+  </div>
+  <div class="intro-text">
+    <h2>大方云图</h2>
+    <p>DAFINE</p>
+  </div>
+</div>
+
+<div class="mobile-nav">
+  <a href="#chain" class="active">项目链路</a>
+  <a href="#bugs">技术问题</a>
+  <a href="#output">输出提效</a>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-3d-inner">
+        <svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 48 32 L 48 128 Q 102 128 102 80 Q 102 32 48 32" fill="none" stroke="#1c1917" stroke-width="10" stroke-linecap="round" />
+          <path d="M 126 80 Q 126 58 146 58 Q 166 58 166 80 Q 166 102 146 102 Q 126 102 126 80 M 166 80 L 166 118" fill="none" stroke="#1c1917" stroke-width="10" stroke-linecap="round" />
+          <path class="logo-arc" d="M 60 122 Q 120 36 186 76" fill="none" stroke="#0891b2" stroke-width="8" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item active" href="#chain" data-nav>
+        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 11l3-3 3 3M12 9v6"/></svg>
+        项目链路
+      </a>
+      <a class="nav-item" href="#bugs" data-nav>
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 8a4 4 0 014 4v3H8v-3a4 4 0 014-4z"/><path d="M8 15v2a4 4 0 008 0v-2"/><path d="M10 8V6a2 2 0 114 0v2"/><path d="M6 12H4"/><path d="M20 12h-2"/></svg>
+        技术问题
+      </a>
+      <a class="nav-item" href="#output" data-nav>
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+        输出提效
+      </a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <section class="hero" id="hero">
+      <canvas id="hero-canvas"></canvas>
+      <div class="hero-inner">
+        <div class="hero-head">
+          <div class="hero-corner" aria-hidden="true">
+            <svg viewBox="0 0 118 110" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 93V28C12 19.716 18.716 13 27 13H87" fill="none" stroke="#0891b2" stroke-opacity="0.34" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M26 24H100" fill="none" stroke="#0891b2" stroke-opacity="0.18" stroke-width="1" stroke-linecap="round"/>
+              <circle cx="87" cy="13" r="3.2" fill="#ffffff" fill-opacity="0.92" stroke="#0891b2" stroke-opacity="0.34" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="hero-title-row">
+            <h1 class="hero-title">一面后的结构化梳理</h1>
+            <div class="hero-accent-line" aria-hidden="true"></div>
+          </div>
+          <div class="hero-mini-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="hero-copy-wrap">
+            <p class="hero-copy-text">结合现场沟通与公开资料，对项目链路、关键技术接口、常见问题排查路径与协同方式做一次整理。</p>
+            <p class="hero-copy-text">内容围绕三个部分展开：项目链路中的关键层级、技术问题可能出现的节点，以及项目推进中可以形成的结构化输出。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chain" class="reveal">
+      <div class="section-header">
+        <div class="section-tag"><span class="line"></span>模块一</div>
+        <h2 class="section-title">项目链路</h2>
+        <p class="section-desc">从车载 OS 到座舱交付的全链路层级，以及 AutoSDK 在项目中的位置与上下游关系。</p>
+      </div>
+
+      <div class="chain-tabs">
+        <div class="chain-tab active" onclick="switchChain(this, 0)"><span class="tab-num">1</span>平台层</div>
+        <div class="chain-tab" onclick="switchChain(this, 1)"><span class="tab-num">2</span>车辆接口层</div>
+        <div class="chain-tab" onclick="switchChain(this, 2)"><span class="tab-num">3</span>基础能力层</div>
+        <div class="chain-tab" onclick="switchChain(this, 3)"><span class="tab-num">4</span>高德 AutoSDK</div>
+        <div class="chain-tab" onclick="switchChain(this, 4)"><span class="tab-num">5</span>座舱交互层</div>
+        <div class="chain-tab" onclick="switchChain(this, 5)"><span class="tab-num">6</span>交付链路</div>
+      </div>
+
+      <div class="chain-panel active">
+        <div class="chain-panel-header"><h3>平台层 — 车载 OS / Android Automotive OS</h3></div>
+        <p>车载 OS 的基础框架与系统服务能力，是上层应用运行的基础，也决定了显示、语音、资源调度等能力边界。</p>
+        <div class="tech-list">
+          <div class="tech-item">Framework</div>
+          <div class="tech-item">System Service</div>
+          <div class="tech-item">Window 管理</div>
+          <div class="tech-item">多屏显示</div>
+          <div class="tech-item">SurfaceFlinger（显示合成服务）</div>
+          <div class="tech-item">HWC（硬件合成器）</div>
+          <div class="tech-item">BufferQueue（图形缓冲队列）</div>
+          <div class="tech-item">音频焦点</div>
+          <div class="tech-item">TTS</div>
+          <div class="tech-item">内存 / CPU / GPU</div>
+          <div class="tech-item">启动恢复 / 掉帧</div>
+        </div>
+      </div>
+
+      <div class="chain-panel">
+        <div class="chain-panel-header"><h3>车辆接口层 — Vehicle HAL（车辆硬件抽象层）/ VHAL、Car API（车载接口）/ 车辆属性</h3></div>
+        <p>Vehicle HAL（车辆硬件抽象层）/ VHAL 与 Car API（车载接口）提供的车辆属性读写和事件订阅能力，是座舱与整车信号联动的桥梁。</p>
+        <div class="tech-list">
+          <div class="tech-item">VHAL（Vehicle HAL，车辆硬件抽象层）</div>
+          <div class="tech-item">CarPropertyManager（车辆属性管理器）</div>
+          <div class="tech-item">车辆状态上报</div>
+          <div class="tech-item">属性同步</div>
+          <div class="tech-item">事件监听</div>
+          <div class="tech-item">车控联动</div>
+        </div>
+      </div>
+
+      <div class="chain-panel">
+        <div class="chain-panel-header"><h3>基础能力层 — 定位 / 搜索 / 路线规划 / 地图渲染 / 导航引导</h3></div>
+        <p>构成地图导航的核心能力，项目中的问题归类、日志收集和专项回归通常也围绕这几段展开。</p>
+        <div class="sub-grid">
+          <div class="sub-card">
+            <h4><span class="dot"></span>定位</h4>
+            <ul><li>GNSS（全球导航卫星系统）</li><li>IMU（惯性测量单元）</li><li>地图匹配</li><li>车道级定位</li><li>特殊场景恢复</li></ul>
+          </div>
+          <div class="sub-card">
+            <h4><span class="dot"></span>搜索</h4>
+            <ul><li>POI（兴趣点）搜索</li><li>联想搜索</li><li>语音搜</li><li>停车场 / 充电站检索</li><li>结果排序与过滤</li></ul>
+          </div>
+          <div class="sub-card">
+            <h4><span class="dot"></span>路线规划</h4>
+            <ul><li>普通路线 / 避堵策略</li><li>多路径方案</li><li>新能源充电路线</li><li>剩余电量估算</li><li>路线重算</li></ul>
+          </div>
+          <div class="sub-card">
+            <h4><span class="dot"></span>地图渲染</h4>
+            <ul><li>矢量数据 / 瓦片 / 切片</li><li>离线包 / 本地缓存</li><li>图层组织与绘制链路</li><li>分辨率 / DPI 适配</li><li>多屏 / 横屏 / 分屏态</li><li>Surface / GPU 合成</li></ul>
+          </div>
+          <div class="sub-card">
+            <h4><span class="dot"></span>导航引导</h4>
+            <ul><li>语音播报</li><li>转向提示</li><li>车道引导</li><li>路线重算</li><li>到达提醒</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="chain-panel">
+        <div class="chain-panel-header">
+          <h3>高德 AutoSDK / 地图能力层</h3>
+          <span class="badge">核心节点</span>
+        </div>
+        <p>连接系统层与产品应用层的关键能力中枢，承载地图、定位、搜索、规划、导航、渲染等核心能力的封装与输出。</p>
+        <div class="tech-list">
+          <div class="tech-item">地图显示</div>
+          <div class="tech-item">定位结果</div>
+          <div class="tech-item">地图匹配</div>
+          <div class="tech-item">POI（兴趣点）搜索</div>
+          <div class="tech-item">联想搜索</div>
+          <div class="tech-item">普通路线</div>
+          <div class="tech-item">多路径</div>
+          <div class="tech-item">新能源充电路线</div>
+          <div class="tech-item">到达剩余电量</div>
+          <div class="tech-item">播报 / 车道引导</div>
+          <div class="tech-item">转向提示</div>
+          <div class="tech-item">路口级 / 车道级显示</div>
+          <div class="tech-item">导航卡片 / 小窗</div>
+          <div class="tech-item">一云多屏</div>
+          <div class="tech-item">场景联动</div>
+        </div>
+        <div class="relation-grid">
+          <div class="relation-card">
+            <h5>上游依赖</h5>
+            <ul><li>车载 OS</li><li>系统显示链路</li><li>车辆状态</li><li>网络与服务接口</li></ul>
+          </div>
+          <div class="relation-card">
+            <h5>下游连接</h5>
+            <ul><li>导航应用</li><li>智能座舱交互</li><li>语音联动</li><li>多屏展示</li><li>测试验证与交付流程</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="chain-panel">
+        <div class="chain-panel-header"><h3>座舱交互层 — 语音 / 多屏 / 卡片 / 手车互联</h3></div>
+        <p>面向用户的交互形态与多终端协同体验，是产品差异化的直接体现层。</p>
+        <div class="tech-list">
+          <div class="tech-item">语音交互</div>
+          <div class="tech-item">多屏联动</div>
+          <div class="tech-item">导航卡片</div>
+          <div class="tech-item">场景卡片</div>
+          <div class="tech-item">手车互联</div>
+          <div class="tech-item">一云多屏</div>
+        </div>
+      </div>
+
+      <div class="chain-panel">
+        <div class="chain-panel-header"><h3>交付链路 — 需求 / 开发 / 集成 / 测试 / DV / PV / SOP</h3></div>
+        <p>从需求到量产的完整项目流程，涵盖验证节点与持续维护。</p>
+        <div class="tech-list">
+          <div class="tech-item">需求对接</div>
+          <div class="tech-item">开发实现</div>
+          <div class="tech-item">系统集成</div>
+          <div class="tech-item">测试验证</div>
+          <div class="tech-item">DV（设计验证）</div>
+          <div class="tech-item">PV（生产验证）</div>
+          <div class="tech-item">SOP</div>
+          <div class="tech-item">售后维护</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="bugs" class="reveal">
+      <div class="section-header">
+        <div class="section-tag"><span class="line"></span>模块二</div>
+        <h2 class="section-title">技术问题 / Bug 面板</h2>
+        <p class="section-desc">按问题类型分类，梳理典型现象、技术来源、需要补充的信息、排查路径与项目推进方式。</p>
+      </div>
+
+      <div class="bug-tabs">
+        <div class="bug-tab active" onclick="switchBug(this, 0)">平台 / 显示 / 资源</div>
+        <div class="bug-tab" onclick="switchBug(this, 1)">车辆接口 / 属性联动</div>
+        <div class="bug-tab" onclick="switchBug(this, 2)">定位 / 搜索 / 路线</div>
+        <div class="bug-tab" onclick="switchBug(this, 3)">地图渲染 / 视觉层</div>
+        <div class="bug-tab" onclick="switchBug(this, 4)">语音 / 座舱联动</div>
+        <div class="bug-tab" onclick="switchBug(this, 5)">接口 / 数据 / 节点风险</div>
+      </div>
+
+      <div class="bug-content">
+        <div class="bug-group active">
+          <div class="bug-group-title"><span class="num">01</span>平台 / 显示 / 资源问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>黑屏 / 花屏 / 闪退</li><li>切后台恢复异常</li><li>分屏错乱 / 启动慢</li><li>掉帧 / 触控错位</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>SurfaceFlinger（显示合成服务）</li><li>HWC（硬件合成器）</li><li>BufferQueue（图形缓冲队列）异常</li><li>GPU / 内存压力</li><li>多显示适配冲突</li><li>系统资源调度</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>复现步骤与概率</li><li>车型 / 系统版本 / 屏幕配置</li><li>logcat / SurfaceFlinger dump</li><li>内存 / GPU 占用曲线</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>确认显示链路各节点状态</li><li>排查 BufferQueue（图形缓冲队列）与合成阶段</li><li>检查内存与 GPU 压力点</li><li>对比单屏 / 多屏场景差异</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>定位合成阶段异常</li><li>分析掉帧 trace</li><li>确认 HWC（硬件合成器）fallback 路径</li><li>排查资源泄漏</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>同步问题单给系统侧</li><li>对齐复现环境与排查节奏</li><li>评估对交付节点的影响</li><li>安排回归验证计划</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="bug-group">
+          <div class="bug-group-title"><span class="num">02</span>车辆接口 / 属性联动问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>电量显示异常</li><li>导航规划未按当前电量更新</li><li>车控状态与界面不同步</li><li>车辆属性变化未正确传递</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>VHAL（Vehicle HAL，车辆硬件抽象层）/ Car API（车载接口）</li><li>属性上报链路</li><li>事件订阅机制</li><li>权限链路</li><li>应用层消费逻辑</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>车辆信号 log / 属性变化记录</li><li>VHAL（Vehicle HAL，车辆硬件抽象层）版本与配置</li><li>订阅与回调链路日志</li><li>问题出现时的车辆实际状态</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>确认属性 ID 与权限配置</li><li>检查事件订阅是否生效</li><li>验证上报频率与阈值</li><li>对比其他属性是否正常上报</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>抓 VHAL（Vehicle HAL，车辆硬件抽象层）dump 确认信号流</li><li>排查 CarService 中间层</li><li>检查应用侧监听与处理逻辑</li><li>确认权限与版本兼容性</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>同步整车电子与座舱团队</li><li>对齐信号定义与版本基线</li><li>推动提供可复现的整车环境</li><li>评估对功能验收的影响</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="bug-group">
+          <div class="bug-group-title"><span class="num">03</span>定位 / 搜索 / 路线规划问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>定位漂移 / 搜不到地点</li><li>搜索结果不准 / 路线绕路</li><li>重算慢 / 充电路线异常</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>定位融合策略</li><li>搜索接口 / POI（兴趣点）数据</li><li>规划策略与实时路况</li><li>能耗模型</li><li>地图数据版本差异</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>定位日志 / NMEA 数据</li><li>搜索关键词与返回结果</li><li>起终点与偏好设置</li><li>地图数据版本号</li><li>网络环境与账号信息</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>分离定位 / 搜索 / 规划链路</li><li>对比不同网络与账号结果</li><li>检查 POI（兴趣点）数据与策略版本</li><li>验证能耗模型参数</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>分析定位融合权重配置</li><li>确认搜索接口返回与过滤逻辑</li><li>检查路况数据源时效性</li><li>验证充电站数据完整性</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>收齐定位 / 搜索 / 规划日志</li><li>对齐数据版本与策略基线</li><li>评估用户体验影响等级</li><li>安排专项回归验证</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="bug-group">
+          <div class="bug-group-title"><span class="num">04</span>地图渲染 / 视觉层问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>地图底图不出 / 路线线条丢失</li><li>图标错位 / 缩放卡顿</li><li>导航态 / 浏览态切换异常</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>地图数据加载与图层组织</li><li>绘制逻辑与渲染链路</li><li>分辨率 / DPI 适配</li><li>Surface 合成 / GPU 压力</li><li>状态切换资源问题</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>屏幕分辨率 / DPI / 多屏配置</li><li>地图数据包版本与加载日志</li><li>图层可见性状态记录</li><li>渲染性能 trace / GPU 占用</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>确认数据包下载与解压状态</li><li>检查图层组织与可见性逻辑</li><li>验证 Surface 合成阶段</li><li>对比不同分辨率设备表现</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>排查瓦片 / 矢量数据加载</li><li>检查绘制指令与 GPU 命令</li><li>分析内存峰值与资源释放</li><li>验证多屏独立渲染逻辑</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>收集问题截图与录屏</li><li>对齐地图数据版本基线</li><li>推动渲染专项测试覆盖</li><li>评估视觉体验验收标准</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="bug-group">
+          <div class="bug-group-title"><span class="num">05</span>语音 / 座舱联动问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>语音唤起失败</li><li>识别正确但执行错误</li><li>导航卡片不联动</li><li>车控响应与界面反馈不一致</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>语音识别 / 意图理解</li><li>命令执行链路</li><li>系统接口对接</li><li>UI 联动逻辑</li><li>多屏同步机制</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>语音指令原文与识别结果</li><li>意图解析返回与执行日志</li><li>多屏当前显示状态</li><li>唤起场景（按键 / 唤醒词）</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>分离识别 / 理解 / 执行阶段</li><li>确认系统接口调用与返回</li><li>检查 UI 状态同步逻辑</li><li>验证多屏广播与接收</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>排查语音 SDK 识别回调</li><li>验证意图映射表与优先级</li><li>检查命令分发与执行器状态</li><li>确认多屏消息通道</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>对齐语音团队与座舱团队</li><li>整理问题指令集与场景</li><li>评估对交付体验的影响</li><li>推动端到端联调覆盖</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="bug-group">
+          <div class="bug-group-title"><span class="num">06</span>接口 / 数据服务 / 节点风险问题</div>
+          <div class="bug-fields">
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>典型现象</div>
+              <ul><li>地图空白 / 搜索超时</li><li>POI（兴趣点）数据缺失</li><li>交通信息不更新</li><li>节点前 blocker 未关闭</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>技术来源</div>
+              <ul><li>服务端接口稳定性</li><li>鉴权与账号同步</li><li>缓存策略与网络波动</li><li>版本切换兼容性</li><li>回归覆盖不足</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>先补信息</div>
+              <ul><li>网络环境（Wi-Fi / 4G / 5G）</li><li>账号状态与鉴权日志</li><li>接口请求与返回记录</li><li>缓存文件状态与版本号</li><li>服务端监控与告警</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>排查路径</div>
+              <ul><li>验证网络连通与 DNS 解析</li><li>确认鉴权 token 有效期</li><li>检查缓存过期与更新策略</li><li>对比在线 / 离线场景表现</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>技术侧</div>
+              <ul><li>抓包确认接口返回</li><li>分析鉴权链路异常点</li><li>检查缓存策略与降级逻辑</li><li>验证版本切换兼容性</li></ul>
+            </div>
+            <div class="bug-field">
+              <div class="bug-field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>项目侧</div>
+              <ul><li>同步服务端与客户端团队</li><li>建立节点前 blocker 清单</li><li>推动灰度与监控告警</li><li>评估对提测 / 量产的影响</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="output" class="reveal">
+      <div class="section-header">
+        <div class="section-tag"><span class="line"></span>模块三</div>
+        <h2 class="section-title">项目输出与工具化提效</h2>
+        <p class="section-desc">在项目推进中可以形成的结构化输出、配合的工具与 AI 用法，以及它们解决的问题。</p>
+      </div>
+
+      <div class="output-grid">
+        <div class="output-card">
+          <div class="output-card-header">
+            <div class="output-icon">01</div>
+            <div class="output-title">技术问题同步单</div>
+          </div>
+          <div class="output-section">
+            <h5>内容结构</h5>
+            <ul>
+              <li>问题现象</li>
+              <li>发生环境（车型 / 版本 / 场景 / 时间）</li>
+              <li>复现情况</li>
+              <li>初步归属</li>
+              <li>影响范围</li>
+              <li>当前状态</li>
+              <li>下一步动作</li>
+              <li>下次更新时间</li>
+            </ul>
+          </div>
+          <div class="output-section">
+            <h5>工具 / AI 用法</h5>
+            <ul>
+              <li>飞书文档 / Notion / Confluence</li>
+              <li>用 AI 辅助整理长聊天记录、会议记录、问题描述</li>
+              <li>把零散反馈整理成统一格式的同步单</li>
+            </ul>
+          </div>
+          <div class="output-desc">
+            用于统一问题描述、环境信息、影响范围和当前动作，方便研发、测试、项目和客户侧基于同一份内容同步，减少重复确认和多轮转述。
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-card-header">
+            <div class="output-icon">02</div>
+            <div class="output-title">版本与车型影响矩阵</div>
+          </div>
+          <div class="output-section">
+            <h5>内容结构</h5>
+            <ul>
+              <li>车型</li>
+              <li>系统版本</li>
+              <li>App 版本</li>
+              <li>SDK 版本</li>
+              <li>地图数据版本</li>
+              <li>受影响模块</li>
+              <li>问题等级</li>
+              <li>是否回归通过</li>
+            </ul>
+          </div>
+          <div class="output-section">
+            <h5>工具 / AI 用法</h5>
+            <ul>
+              <li>Excel / Google Sheets</li>
+              <li>Jira 导出数据</li>
+              <li>AI 辅助分类、汇总、生成版本对比说明</li>
+            </ul>
+          </div>
+          <div class="output-desc">
+            用于集中查看车型、版本、模块和问题分布情况，方便 review、排查、回归和版本判断。
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-card-header">
+            <div class="output-icon">03</div>
+            <div class="output-title">节点风险摘要</div>
+          </div>
+          <div class="output-section">
+            <h5>内容结构</h5>
+            <ul>
+              <li>blocker 清单</li>
+              <li>长周期问题</li>
+              <li>reopen 较多的问题</li>
+              <li>依赖项状态</li>
+              <li>当前版本稳定性</li>
+              <li>是否影响提测 / 交付 / 量产</li>
+            </ul>
+          </div>
+          <div class="output-section">
+            <h5>工具 / AI 用法</h5>
+            <ul>
+              <li>Jira / Excel</li>
+              <li>AI 辅助做 risk summary、review 摘要、变化点汇总</li>
+            </ul>
+          </div>
+          <div class="output-desc">
+            用于集中查看节点前需要关注的问题，帮助负责人快速看到当前风险，方便统一同步和 review。
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-card-header">
+            <div class="output-icon">04</div>
+            <div class="output-title">对内 / 对外同步稿</div>
+          </div>
+          <div class="output-section">
+            <h5>内容结构</h5>
+            <ul>
+              <li>技术同步版</li>
+              <li>项目版</li>
+              <li>对外版</li>
+            </ul>
+          </div>
+          <div class="output-section">
+            <h5>工具 / AI 用法</h5>
+            <ul>
+              <li>AI 辅助改写口径</li>
+              <li>固定模板</li>
+              <li>飞书 / 邮件 / 文档沉淀</li>
+            </ul>
+          </div>
+          <div class="output-desc">
+            用于保留技术原话，同时整理成项目侧和对外同步时可直接使用的表达，减少信息失真，也减少临时整理同步口径的时间。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer></footer>
+  </main>
+</div>
+
+<script>
+  const intro = document.getElementById('intro');
+  const app = document.getElementById('app');
+
+  setTimeout(() => { intro.classList.add('exiting'); }, 3400);
+  setTimeout(() => {
+    intro.classList.add('done');
+    app.classList.add('visible');
+  }, 4200);
+
+  (function() {
+    const canvas = document.getElementById('hero-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    function seededRandom(seed) {
+      return function() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+    }
+
+    function draw() {
+      const random = seededRandom(Math.round(width * 13 + height * 7));
+      const nodes = [];
+      const rightClusterCount = width < 700 ? 18 : 24;
+      const leftClusterCount = width < 700 ? 6 : 8;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < rightClusterCount; i++) {
+        nodes.push({
+          x: width * (0.44 + random() * 0.42),
+          y: height * (0.12 + random() * 0.72),
+          radius: 0.9 + random() * 1.5,
+          alpha: 0.12 + random() * 0.12
+        });
+      }
+
+      for (let i = 0; i < leftClusterCount; i++) {
+        nodes.push({
+          x: width * (0.14 + random() * 0.24),
+          y: height * (0.18 + random() * 0.58),
+          radius: 0.8 + random() * 1.1,
+          alpha: 0.06 + random() * 0.08
+        });
+      }
+
+      for (let i = 0; i < nodes.length; i++) {
+        let connections = 0;
+        for (let j = i + 1; j < nodes.length && connections < 3; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const maxDist = width < 700 ? 108 : 132;
+          if (dist < maxDist) {
+            const alpha = Math.max(0, (1 - dist / maxDist) * 0.075 * ((nodes[i].alpha + nodes[j].alpha) / 0.24));
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = `rgba(8, 145, 178, ${alpha.toFixed(4)})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            connections++;
+          }
+        }
+      }
+
+      nodes.forEach(node => {
+        const glow = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, node.radius * 6);
+        glow.addColorStop(0, `rgba(8, 145, 178, ${(node.alpha * 0.38).toFixed(4)})`);
+        glow.addColorStop(1, 'rgba(8, 145, 178, 0)');
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, node.radius * 6, 0, Math.PI * 2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(8, 145, 178, ${(node.alpha + 0.05).toFixed(4)})`;
+        ctx.fill();
+      });
+
+      for (let i = 0; i < 18; i++) {
+        const x = width * (0.38 + random() * 0.54);
+        const y = height * (0.08 + random() * 0.76);
+        const size = 0.4 + random() * 0.9;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(8, 145, 178, ${(0.04 + random() * 0.05).toFixed(4)})`;
+        ctx.fill();
+      }
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      canvas.style.width = rect.width + 'px';
+      canvas.style.height = rect.height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      width = rect.width;
+      height = rect.height;
+      draw();
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+  })();
+
+  document.querySelectorAll('[data-nav], .mobile-nav a').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const href = link.getAttribute('href');
+      const target = document.querySelector(href);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.querySelectorAll('[data-nav], .mobile-nav a').forEach(l => {
+        l.classList.toggle('active', l.getAttribute('href') === href);
+      });
+    });
+  });
+
+  const sections = document.querySelectorAll('section[id]');
+  const allNavs = document.querySelectorAll('[data-nav], .mobile-nav a');
+
+  function updateActiveNav() {
+    let current = '';
+    sections.forEach(s => {
+      const rect = s.getBoundingClientRect();
+      if (rect.top <= 120) current = '#' + s.id;
+    });
+    if (!current) current = '#chain';
+    allNavs.forEach(l => {
+      l.classList.toggle('active', l.getAttribute('href') === current);
+    });
+  }
+  window.addEventListener('scroll', updateActiveNav, { passive: true });
+
+  function switchChain(tab, index) {
+    document.querySelectorAll('.chain-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.chain-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.chain-panel')[index].classList.add('active');
+  }
+
+  function switchBug(tab, index) {
+    document.querySelectorAll('.bug-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.bug-group').forEach(g => g.classList.remove('active'));
+    document.querySelectorAll('.bug-group')[index].classList.add('active');
+  }
+
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+</script>
+
+</body>
+</html>
